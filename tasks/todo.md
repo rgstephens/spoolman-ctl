@@ -1,6 +1,6 @@
 # spoolctl — plan
 
-Spec: [SPEC.md](../SPEC.md). Status (4 Dec 2026): built, tested live (extraction via the CLIProxyAPI proxy, one real import), released as v0.1.0.
+Spec: [SPEC.md](../SPEC.md). Status (4 Dec 2026): built, tested live (extraction via the CLIProxyAPI proxy, one real import), pushed to GitHub; v0.1.0 waits on the RELEASE_TOKEN secret.
 
 ## Decisions (user, 4 Dec 2026)
 - Binary is `spoolctl` (repo stays `spoolman-ctl`).
@@ -24,7 +24,8 @@ Spec: [SPEC.md](../SPEC.md). Status (4 Dec 2026): built, tested live (extraction
 - [x] `goreleaser release --snapshot` builds all platforms + formula
 - [x] `make test-live` through the user's CLIProxyAPI (ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN): 3/3 pass
 - [x] Real import: Bambu PLA Basic 10-pack → spools #5–#14, 6 new filaments; re-run: nothing to do
-- [ ] Create public GitHub repo, push, add RELEASE_TOKEN secret, tag v0.1.0
+- [x] Create public GitHub repo and push (CI green)
+- [ ] Add RELEASE_TOKEN secret, tag v0.1.0
 - [ ] Tap README entry; `brew install rgstephens/tap/spoolctl` check
 
 ## Review
