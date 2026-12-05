@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "orders": [
+    {
+      "source": "bambu",
+      "order_number": null,
+      "order_date": null,
+      "currency": "USD",
+      "ignored_items": [],
+      "items": [
+        {
+          "title": "PLA Basic 10 Pack",
+          "asin": null, "sku": null,
+          "brand": "Bambu Lab", "material": "PLA", "product_line": "Basic",
+          "diameter_mm": 1.75, "net_weight_g": null,
+          "spools_per_pack": 10, "quantity": null, "line_total": 85.90,
+          "colors": [
+            {"name": "Jade White", "hex": null, "code": "10100"},
+            {"name": "Sunflower Yellow", "hex": null, "code": "10402"},
+            {"name": "Pumpkin Orange", "hex": null, "code": "10301"},
+            {"name": "Bambu Green", "hex": null, "code": "10501"},
+            {"name": "Hot Pink", "hex": null, "code": "10204"},
+            {"name": "Red", "hex": null, "code": "10200"},
+            {"name": "Indigo Purple", "hex": null, "code": "10701"},
+            {"name": "Cyan", "hex": null, "code": "10603"},
+            {"name": "Gray", "hex": null, "code": "10103"},
+            {"name": "Black", "hex": null, "code": "10101"}
+          ]
+        }
+      ]
+    }
+  ]
+}

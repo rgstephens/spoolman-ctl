@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "orders": [
+    {
+      "source": "amazon",
+      "order_number": "111-0000000-0000001",
+      "order_date": "2026-11-11",
+      "currency": "USD",
+      "ignored_items": ["UCEC Calibration Weights for Digital Scale, Scale Weights Calibration | Weights Kit, 1g 2g 5g 10g 20g Gram Weight set with Storage Box and Tweezer"],
+      "items": [
+        {
+          "title": "SUNLU Silk PLA+ Filament 1.75mm, Chrome Like Gloss Finish, Smooth Silk Texture, Upgraded Formula for Stable Printing, 1kg(2.2lbs) PLA Plus 3D Printer Filament, Gold",
+          "asin": null, "sku": null,
+          "brand": "SUNLU", "material": "PLA+", "product_line": "Silk",
+          "diameter_mm": 1.75, "net_weight_g": 1000,
+          "spools_per_pack": 1, "quantity": null, "line_total": 19.99,
+          "colors": [{"name": "Gold", "hex": null, "code": null}]
+        },
+        {
+          "title": "SUNLU PETG Filament 1.75mm,1kg,Olive Green | 3D Printer Filament,Less Stringing,High Toughness,High Strength,Dimensional Accuracy +/- 0.02mm",
+          "asin": null, "sku": null,
+          "brand": "SUNLU", "material": "PETG", "product_line": null,
+          "diameter_mm": 1.75, "net_weight_g": 1000,
+          "spools_per_pack": 1, "quantity": null, "line_total": 14.99,
+          "colors": [{"name": "Olive Green", "hex": null, "code": null}]
+        }
+      ]
+    }
+  ]
+}

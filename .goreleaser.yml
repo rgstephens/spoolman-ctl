@@ -1,0 +1,57 @@
+version: 2
+
+project_name: spoolctl
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - main: .
+    binary: spoolctl
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ignore:
+      - goos: windows
+        goarch: arm64
+    ldflags:
+      - -s -w
+      - -X github.com/rgstephens/spoolman-ctl/cmd.Version={{.Version}}
+      - -X github.com/rgstephens/spoolman-ctl/cmd.BuildDate={{.Date}}
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE
+      - skills/**/*
+
+brews:
+  - name: spoolctl
+    repository:
+      owner: rgstephens
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_RELEASE_TOKEN }}"
+    directory: Formula
+    homepage: "https://github.com/rgstephens/spoolman-ctl"
+    description: "Add filament orders (Amazon, Bambu Lab store) to Spoolman"
+    license: "MIT"
+    install: |
+      bin.install "spoolctl"
+    test: |
+      system "#{bin}/spoolctl", "--version"
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude: ["^docs:", "^test:", "^chore:"]

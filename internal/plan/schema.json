@@ -1,0 +1,64 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "orders"],
+  "properties": {
+    "version": { "type": "integer", "description": "Always 1." },
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "order_number", "order_date", "currency", "items", "ignored_items"],
+        "properties": {
+          "source": { "type": "string", "enum": ["amazon", "bambu", "other"], "description": "Where it was bought. bambu = the Bambu Lab online store." },
+          "order_number": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Order number exactly as written, or null if the text has none." },
+          "order_date": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "YYYY-MM-DD, or null." },
+          "currency": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "ISO code such as USD, or null." },
+          "ignored_items": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Titles of purchased items on this order that are not 3D printer filament."
+          },
+          "items": {
+            "type": "array",
+            "description": "Filament the customer bought on this order. Not recommendations, wish lists or 'customers also bought'.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["title", "asin", "sku", "brand", "material", "product_line", "diameter_mm", "net_weight_g", "spools_per_pack", "quantity", "line_total", "colors"],
+              "properties": {
+                "title": { "type": "string", "description": "The product title copied from the text (first line of the listing)." },
+                "asin": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Amazon ASIN if shown." },
+                "sku": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Store SKU or item number if shown (not a colour code)." },
+                "brand": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Filament brand, e.g. SUNLU, Bambu Lab." },
+                "material": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Base material only: PLA, PLA+, PETG, ABS, ASA, TPU, PLA-CF... Never finish words like Silk or Matte." },
+                "product_line": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Line or finish words that go before the colour name: Basic, Matte, Silk, 2.0, Silk 2.0, High Speed. Null if none." },
+                "diameter_mm": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+                "net_weight_g": { "anyOf": [{ "type": "number" }, { "type": "null" }], "description": "Net filament weight of ONE spool in grams." },
+                "spools_per_pack": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "description": "Spools in one pack as sold (4-Pack = 4)." },
+                "quantity": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "description": "Number of packs bought. Null if not stated." },
+                "line_total": { "anyOf": [{ "type": "number" }, { "type": "null" }], "description": "Price actually paid for this line (all packs), after discounts, before tax and shipping. Null if not stated." },
+                "colors": {
+                  "type": "array",
+                  "minItems": 1,
+                  "description": "Never empty. One entry if every spool is the same colour, otherwise one entry per spool in a pack.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name", "hex", "code"],
+                    "properties": {
+                      "name": { "type": "string", "description": "Colour name as the vendor writes it, without the product line." },
+                      "hex": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Six hex digits only if the text gives one. Never guess." },
+                      "code": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Vendor colour code if shown, e.g. 10101." }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
