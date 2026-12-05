@@ -31,7 +31,6 @@ archives:
     files:
       - README.md
       - LICENSE
-      - skills/**/*
 
 brews:
   - name: spoolctl

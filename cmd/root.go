@@ -18,7 +18,7 @@ import (
 
 // Set by -ldflags at build time.
 var (
-	Version   = "0.1.0-dev"
+	Version   = "0.2.0-dev"
 	BuildDate = ""
 )
 
@@ -103,24 +103,62 @@ SPOOLCTL_MODEL (default ` + extract.DefaultModel + `).`,
 
 // Execute runs spoolctl and returns the process exit code.
 func Execute() int {
+	return execute(os.Args[1:], os.Stdout, os.Stderr)
+}
+
+func execute(args []string, stdout, stderr io.Writer) int {
+	jsonEmitted = false
 	root := newRoot()
+	root.SetArgs(args)
+	root.SetOut(stdout)
+	root.SetErr(stderr)
 	err := root.Execute()
 	if err == nil {
 		return ExitOK
 	}
+	code, msg := ExitError, err.Error()
 	var ee *exitError
-	if errors.As(err, &ee) {
-		if ee.msg != "" {
-			fmt.Fprintln(os.Stderr, "spoolctl:", ee.msg)
+	switch {
+	case errors.As(err, &ee):
+		code, msg = ee.code, ee.msg
+	case isUsageErr(err): // Cobra's own flag and argument errors
+		code = ExitUsage
+	}
+	if msg != "" {
+		fmt.Fprintln(stderr, "spoolctl:", msg)
+	}
+	// With --json, every failure gives JSON on stdout, even one that happens
+	// before a command runs (a bad flag), unless the command already wrote it.
+	if wantsJSON(args) && !jsonEmitted {
+		status := "error"
+		if code == ExitUsage {
+			status = "usage_error"
 		}
-		return ee.code
+		emitJSON(stdout, true, jsonError{Status: status, Error: msg})
 	}
-	fmt.Fprintln(os.Stderr, "spoolctl:", err)
-	// Cobra's own flag and argument errors are usage errors.
-	if isUsageErr(err) {
-		return ExitUsage
+	return code
+}
+
+// jsonEmitted records that a command printed its --json result.
+var jsonEmitted bool
+
+type jsonError struct {
+	Status string `json:"status"`
+	Error  string `json:"error"`
+}
+
+// wantsJSON looks for --json in the raw arguments, so it also works when
+// flag parsing failed.
+func wantsJSON(args []string) bool {
+	for _, a := range args {
+		switch a {
+		case "--":
+			return false
+		case "--json", "--json=true", "--json=1":
+			return true
+		}
 	}
-	return ExitError
+	return false
 }
 
 func isUsageErr(err error) bool {

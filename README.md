@@ -2,38 +2,91 @@
 
 # spoolctl
 
-Add filament orders to [Spoolman](https://github.com/Donkie/Spoolman) by pasting them.
+A command-line tool that adds filament orders to
+[Spoolman](https://github.com/Donkie/Spoolman), built to be called by an AI
+agent skill. The skill is
+[rgstephens/spoolman-skill](https://github.com/rgstephens/spoolman-skill)
+(a Claude Code plugin and a plain `SKILL.md`).
 
-```sh
-pbpaste | spoolctl import -
-```
-
-```
-Bambu Lab store us100000000000000001 · 2026-11-20
- #  Qty  Vendor     Material  Colour            Weight  Price  Filament
- 1  1×   Bambu Lab  PLA       Jade White        1 kg    8.59   #3 PLA Basic
- 2  1×   Bambu Lab  PLA       Sunflower Yellow  1 kg    8.59   new: Sunflower Yellow (catalogue)
- …
-10  1×   Bambu Lab  PLA       Black             1 kg    8.59   #2 PLA Basic
-
-Create 10 spools, 6 new filaments? [y/N]
-```
-
-Claude reads the order text once. Everything after that is ordinary code, so
-the same input gives the same result every time:
+The agent does the part it is good at: reading an order page, email or product
+title, and writing down what was bought as a small JSON plan. `spoolctl` does
+the part that has to be exact every time:
 
 - **One spool per physical spool:** a 4-pack becomes 4 spools, and a
   10-colour bundle becomes 10 spools of different colours.
 - **Price per spool:** the line price is split to the cent, and any leftover
   cents go on the last spool.
-- **Matching:** spoolctl uses your existing filaments first, then Spoolman's
-  catalogue (SpoolmanDB). If nothing matches exactly, it stops and shows the
-  closest entries instead of guessing.
-- **No duplicates:** each spool records its order number and line, so
-  re-running an order creates only the spools that are missing.
+- **Matching:** your existing filaments first, then Spoolman's catalogue
+  (SpoolmanDB). If nothing matches exactly, it stops and lists the closest
+  entries instead of guessing.
+- **No duplicates:** each spool records its order number and line, so running
+  an order again creates only the spools that are missing.
+- **Review before writing:** a dry run shows a table to put in front of the
+  user, and nothing is created without `--yes` or a confirmation.
 
-Works with Amazon order pages, order emails, Bambu Lab store pages and plain
-product titles.
+## How a skill uses it
+
+The [Spoolman skill](https://github.com/rgstephens/spoolman-skill) follows this
+flow; any agent can do the same.
+
+
+```
+user pastes an order
+        │
+        ▼
+agent writes plan.json            (spoolctl schema gives the format)
+        │
+        ▼
+spoolctl import --plan plan.json --dry-run
+        │   table + summary → agent shows the user, asks to confirm
+        ▼
+spoolctl import --plan plan.json --yes --json
+```
+
+For example, the user pastes an Amazon order with a SUNLU 4-pack and a
+kitchen scale. The agent writes:
+
+```json
+{
+  "version": 1,
+  "orders": [
+    {
+      "source": "amazon",
+      "order_number": "112-0000000-0000000",
+      "order_date": "2026-11-11",
+      "items": [
+        {
+          "title": "SUNLU PLA+ 2.0 Filament 1.75mm, 4-Pack 4kg, Black",
+          "brand": "SUNLU",
+          "material": "PLA+",
+          "product_line": "2.0",
+          "spools_per_pack": 4,
+          "quantity": 1,
+          "line_total": 59.99,
+          "colors": [{ "name": "Black" }]
+        }
+      ],
+      "ignored_items": ["Digital kitchen scale"]
+    }
+  ]
+}
+```
+
+and runs a dry run:
+
+```
+$ spoolctl import --plan plan.json --dry-run
+Amazon 112-0000000-0000000 · 2026-11-11
+ #  Qty  Vendor  Material  Colour  Weight  Price          Filament
+ 1  4×   Sunlu   PLA+      Black   1 kg    14.99 (+0.03)  new: 2.0 Black (catalogue)
+   not filament, skipped: Digital kitchen scale
+
+Dry run: would create 4 spools, 1 new filament, 1 new vendor.
+```
+
+The plan only says what was bought. Splitting the pack, splitting the price,
+finding "2.0 Black" in the catalogue and checking for an earlier import all
+happen in `spoolctl`, so they don't depend on a prompt.
 
 ## Install
 
@@ -41,35 +94,51 @@ product titles.
 brew install rgstephens/tap/spoolctl
 ```
 
-Or `go install github.com/rgstephens/spoolman-ctl@latest` (the binary is
-named `spoolman-ctl` that way; rename it if you like).
+Or download a binary from
+[Releases](https://github.com/rgstephens/spoolman-ctl/releases), or
+`go install github.com/rgstephens/spoolman-ctl@latest` (that binary is named
+`spoolman-ctl`).
 
 ## Setup
 
 ```sh
 export SPOOLMAN_URL=http://spoolman.local:7912
-export ANTHROPIC_API_KEY=sk-ant-...      # only needed to read order text
-spoolctl init                            # once: adds 3 spool extra fields
+spoolctl init        # once per Spoolman
 ```
 
-To go through a proxy or gateway that speaks the Claude API, set
-`ANTHROPIC_BASE_URL` and either `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`
-(sent as a bearer token).
+`init` adds three text extra fields to spools: `order_number`, `order_line`
+and `source`. Duplicate checks use them. They show in the Spoolman UI and don't
+change existing spools.
 
-`init` adds the text extra fields `order_number`, `order_line` and `source` to
-spools. They appear in the Spoolman UI and don't change existing spools.
+## The plan
 
-## Usage
+`spoolctl schema` prints the JSON Schema. The fields that matter most:
+
+| Field | Meaning |
+|---|---|
+| `source` | `amazon`, `bambu` or `other` |
+| `order_number`, `order_date` | Order id and `YYYY-MM-DD`. Without an order number, pass `--order` or `--no-order` |
+| `brand` | Filament brand as written; `Bambu`, `Bambu Lab` and `BambuLab` all match |
+| `material` | Base material only: `PLA`, `PLA+`, `PETG`, `ABS`… |
+| `product_line` | Line or finish words before the colour: `Basic`, `Matte`, `Silk`, `2.0` |
+| `spools_per_pack`, `quantity` | Spools in one pack; packs bought |
+| `net_weight_g` | Net weight of one spool (default 1000) |
+| `line_total` | Price paid for the whole line |
+| `colors` | One entry if all spools are the same colour, else one per spool in the pack. `name`, plus `hex` and `code` if the text gives them |
+| `filament_id`, `external_id` | Pin an item to one of your filaments or a catalogue entry, after a review |
+| `ignored_items` | Other things on the order, shown as skipped |
+
+Missing optional fields get defaults: 1.75 mm, 1000 g, quantity 1, today's date.
+
+## Commands
 
 ```sh
-spoolctl import order.txt                     # read, review, confirm, create
-pbpaste | spoolctl import -                   # from the clipboard
-spoolctl import order.txt --dry-run           # show only
-spoolctl import product.txt --order 12345 --date 2026-11-20   # text without an order number
-spoolctl import order.txt --save-plan p.json  # keep the plan to edit
-spoolctl import --plan p.json                 # apply a plan; no model call
-spoolctl extract order.txt > p.json           # plan only; no Spoolman calls
-spoolctl schema                               # plan JSON Schema
+spoolctl schema                                   # plan JSON Schema
+spoolctl import --plan plan.json --dry-run        # show what would be created
+spoolctl import --plan plan.json --yes --json     # create; JSON result
+spoolctl import --plan - --dry-run < plan.json    # plan on stdin
+spoolctl init                                     # add the extra fields
+spoolctl version
 ```
 
 | Flag | Meaning |
@@ -79,13 +148,27 @@ spoolctl schema                               # plan JSON Schema
 | `--json` | Machine-readable result on stdout |
 | `--location <s>` | Location for new spools |
 | `--allow-new` | Create filaments that match nothing |
-| `--order <id>`, `--date <YYYY-MM-DD>` | When the text has no order number or date |
-| `--no-order` | Accept text without an order number (synthetic id) |
-| `--save-plan <path>` | Write the extracted plan |
-| `--spoolman-url`, `--model`, `--timeout`, `-v` | Global |
+| `--order <id>`, `--date <YYYY-MM-DD>` | Set the order number or date |
+| `--no-order` | No order number: use one derived from the date and items |
+| `--spoolman-url`, `--timeout`, `-v` | Global |
 
-Exit codes: `0` done or nothing to do, `1` error, `2` bad usage or invalid plan,
-`3` needs review, `4` not confirmed.
+## For agents: results and exit codes
+
+| Exit | `status` in `--json` | Meaning | What the agent does |
+|---|---|---|---|
+| 0 | `dry_run` | Dry run finished | Show the table, ask the user |
+| 0 | `created` | Spools created | Report what was created |
+| 0 | `nothing_to_do` | Every spool is already imported | Tell the user |
+| 1 | `error` | Spoolman unreachable, API error, extra fields missing, or creating failed partway | Show `error`. After a partial failure, re-running is safe |
+| 2 | `usage_error` | Bad flag or invalid plan; `error` gives the JSON path | Fix the plan or the command |
+| 3 | `needs_review` | A row matched nothing, or several filaments | Ask the user, then pin it |
+| 4 | `not_confirmed` | No terminal to confirm on and no `--yes` | Ask the user, re-run with `--yes` |
+
+`--json` output has `status`, `summary` (`spools`, `filaments`, `vendors`,
+`already_imported`), `resolved` (every row and its match) and, after creating,
+`created`. Failures that happen before there is a result (exit 1 or 2) give
+only `status` and `error`. With `--json`, stdout always holds exactly one JSON
+object; the message is also printed on stderr.
 
 ### When a row needs review
 
@@ -94,44 +177,41 @@ Exit codes: `0` done or nothing to do, `1` error, `2` bad usage or invalid plan,
   Close ones; pin one in the plan, or use --allow-new to create it:
     external_id sunlu_pla+_silk2.0gold_1000_175_p (Silk 2.0 Gold)
     external_id sunlu_pla+_silklightgold_1000_175_p (Silk Light Gold)
-
-The plan is saved at /tmp/spoolctl-plan-123.json.
 ```
 
-Add `"external_id": "sunlu_pla+_silk2.0gold_1000_175_p"` (or `"filament_id": 12`
-for one of your filaments) to that item, then run `spoolctl import --plan <path>`.
+The agent shows the user these options. It then sets
+`"external_id": "sunlu_pla+_silk2.0gold_1000_175_p"` (or `"filament_id": 12`
+for one of the user's filaments) on that item and runs the import again. If
+none fits, `--allow-new` creates a filament from the plan.
 
-## Use from AI agents
+## Optional: let spoolctl read the order text
 
-An agent can read the order itself and give spoolctl a plan, skipping the
-Claude call:
+Without an agent, `spoolctl` can write the plan itself by sending the text to
+Claude Haiku once (well under a cent per order):
 
 ```sh
-spoolctl schema
-spoolctl import --plan - --dry-run < plan.json
-spoolctl import --plan - --yes --json < plan.json
+export ANTHROPIC_API_KEY=sk-ant-...
+pbpaste | spoolctl import -                   # read, review, confirm, create
+spoolctl import order.txt --save-plan p.json  # keep the plan to edit
+spoolctl extract order.txt > p.json           # plan only; no Spoolman calls
 ```
 
-The counting, matching and duplicate checks then stay in spoolctl instead of
-in a prompt. [skills/spoolctl/SKILL.md](skills/spoolctl/SKILL.md) is a ready-made
-skill for Claude Code and similar agents.
-
-## Cost
-
-One call to `claude-haiku-5-5` per paste, with low effort and structured
-output. An order page is a few thousand tokens, which is well under a cent.
-Change the model with `--model` or `SPOOLCTL_MODEL`.
+Everything after the plan is the same code path as `--plan`. For a proxy or
+gateway that speaks the Claude API, set `ANTHROPIC_BASE_URL` and either
+`ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`. `--model` or `SPOOLCTL_MODEL`
+changes the model.
 
 ## Development
 
 ```sh
 make test        # unit tests, including a fake Spoolman end-to-end test
-make test-live   # extraction against testdata/orders (needs ANTHROPIC_API_KEY)
+make test-live   # extraction against testdata/orders (calls the Claude API)
 make build       # bin/spoolctl
-make release TAG=v0.1.0
 ```
 
-See [SPEC.md](SPEC.md) for the matching rules and plan format.
+Releases: push a `v*` tag. GoReleaser builds the binaries and updates the
+formula in `rgstephens/homebrew-tap`. See [SPEC.md](SPEC.md) for the matching
+rules and plan format.
 
 ## License
 

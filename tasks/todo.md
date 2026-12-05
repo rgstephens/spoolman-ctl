@@ -1,6 +1,6 @@
 # spoolctl — plan
 
-Spec: [SPEC.md](../SPEC.md). Status (4 Dec 2026): built, tested live (extraction via the CLIProxyAPI proxy, one real import), pushed to GitHub; v0.1.0 waits on the RELEASE_TOKEN secret.
+Spec: [SPEC.md](../SPEC.md). Status (4 Dec 2026): built, tested live (extraction via the CLIProxyAPI proxy, one real import), released as v0.1.0 (brew install rgstephens/tap/spoolctl verified).
 
 ## Decisions (user, 4 Dec 2026)
 - Binary is `spoolctl` (repo stays `spoolman-ctl`).
@@ -18,15 +18,15 @@ Spec: [SPEC.md](../SPEC.md). Status (4 Dec 2026): built, tested live (extraction
 - [x] Review table, confirmation via /dev/tty, `--json`, exit codes, auto-saved plan on review
 - [x] `internal/extract`: Haiku 5.5 structured output call + live test (SPOOLCTL_LIVE=1)
 - [x] `init`, `schema`, `extract`, `version` commands
-- [x] `skills/spoolctl/SKILL.md` and README
+- [x] README; the skill moved to rgstephens/spoolman-skill (v0.2.0)
 - [x] `spoolctl init` on live Spoolman (fields created; second run idempotent)
 - [x] Dry-runs of the 3 sample plans against live Spoolman
 - [x] `goreleaser release --snapshot` builds all platforms + formula
 - [x] `make test-live` through the user's CLIProxyAPI (ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN): 3/3 pass
 - [x] Real import: Bambu PLA Basic 10-pack → spools #5–#14, 6 new filaments; re-run: nothing to do
 - [x] Create public GitHub repo and push (CI green)
-- [ ] Add RELEASE_TOKEN secret, tag v0.1.0
-- [ ] Tap README entry; `brew install rgstephens/tap/spoolctl` check
+- [x] RELEASE_TOKEN secret (fine-grained PAT, Contents write on the tap only), tag v0.1.0
+- [x] Tap README entry; `brew install rgstephens/tap/spoolctl` installs 0.1.0
 
 ## Review
 - Matching on real catalogue data: Bambu PLA Basic 10-pack reuses the 4 Bambuddy

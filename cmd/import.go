@@ -201,6 +201,7 @@ func emitJSON(w io.Writer, on bool, v any) {
 	if !on {
 		return
 	}
+	jsonEmitted = true
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	_ = enc.Encode(v)

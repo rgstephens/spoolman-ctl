@@ -221,10 +221,14 @@ leftover cents go on the last spool, so the line adds up exactly.
 
 - `spoolctl schema` prints the plan schema; `spoolctl import --plan - --json --yes`
   takes the plan on stdin.
+- With `--json`, stdout is always exactly one JSON object, failures included:
+  errors before a result exists (bad flags, invalid plan, Spoolman unreachable)
+  give `{"status": "usage_error" | "error", "error": "…"}` with exit 2 or 1.
 - An agent that reads the order itself writes the plan and lets `spoolctl` do
   the counting, matching and duplicate checks.
-- The repo ships `skills/spoolctl/SKILL.md` describing that flow, including what
-  to do on exit 3 (show candidates to the user, pin one, re-run).
+- The skill lives in [rgstephens/spoolman-skill](https://github.com/rgstephens/spoolman-skill)
+  (a `SKILL.md` and a Claude Code plugin). It describes that flow, including
+  what to do on exit 3 (show candidates to the user, pin one, re-run).
 
 ## 10. Build, release, tests
 
