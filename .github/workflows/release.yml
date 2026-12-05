@@ -24,6 +24,7 @@ jobs:
           version: "~> v2"
           args: release --clean
         env:
-          # PAT with write access to rgstephens/spoolman-ctl and rgstephens/homebrew-tap
+          # The release on this repo uses the workflow's own token.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Fine-grained PAT with Contents read/write on rgstephens/homebrew-tap only.
           HOMEBREW_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}

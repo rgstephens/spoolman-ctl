@@ -232,8 +232,8 @@ leftover cents go on the last spool, so the line adds up exactly.
   `internal/{plan,extract,spoolman,match,review}`.
 - `-ldflags` set `Version` and `BuildDate`; `--version` prints both.
 - GoReleaser v2 (darwin/linux amd64+arm64, windows amd64) and a `brews:` entry
-  for `rgstephens/homebrew-tap`, released by tagging `v*` (secret `RELEASE_TOKEN`,
-  as in poeusage). Add `spoolctl` to the tap README.
+  for `rgstephens/homebrew-tap`, released by tagging `v*`. The release uses the workflow `GITHUB_TOKEN`; the formula push uses secret `RELEASE_TOKEN` (a PAT with Contents write on the tap only).
+  Add `spoolctl` to the tap README.
 - Tests: table tests for normalising, expanding, price splits and matching;
   an `httptest` fake Spoolman for dedupe and creation; orders in `testdata/orders/`
   (real product text from the user, order numbers replaced) with expected plans; an extraction test against those orders
